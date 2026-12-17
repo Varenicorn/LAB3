@@ -2,6 +2,9 @@
 #include "container.h"
 #define VLIST_BLOCK_SIZE 16
 
+Container*  vlist_from_array(Publication *arr, size_t n);
+Publication* vlist_to_array(const Container *c);
+
 typedef struct {
     Publication *blocks;
     size_t capacity;
