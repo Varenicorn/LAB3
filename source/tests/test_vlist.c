@@ -7,7 +7,7 @@ static Publication mk(const char *t) {
     return publication_create(t, "A", "B", "J", 2000, 1, false, 10, 5);
 }
 
-void test_vlist_all(void) {
+void test_vlist_all() {
     Container *c = vlist_create();
     for (int i = 0; i < 100; i++) {
         char name[16]; snprintf(name, sizeof(name), "T%03d", i);
@@ -21,5 +21,3 @@ void test_vlist_all(void) {
     assert(vlist_size(c) == 0);
     vlist_destroy(c);
 }
-
-int main(void) { test_vlist_all(); puts("vlist OK"); return 0; }
