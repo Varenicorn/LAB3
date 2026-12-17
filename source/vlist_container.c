@@ -3,7 +3,7 @@
 
 static const ContainerOps vlist_ops;
 
-Container* vlist_create(void) {
+Container* vlist_create() {
     Container *c = malloc(sizeof(Container));
     VListImpl *v = calloc(1, sizeof(VListImpl));
     if (!c || !v) { free(c); free(v); return NULL; }
@@ -58,6 +58,24 @@ void vlist_destroy(Container *c) {
     free(((VListImpl*)c->impl)->blocks);
     free(c->impl);
     free(c);
+}
+
+Container* vlist_from_array(Publication *arr, size_t n) {
+    Container *c = vlist_create();
+    if (!c) return NULL;
+    for (size_t i = 0; i < n; i++)
+        vlist_push_back(c, publication_copy(&arr[i]));
+    return c;
+}
+
+Publication* vlist_to_array(const Container *c) {
+    size_t n = vlist_size(c);
+    Publication *arr = malloc(sizeof(Publication) * (n ? n : 1));
+    if (!arr) return NULL;
+    VListImpl *v = c->impl;
+    for (size_t i = 0; i < n; i++)
+        arr[i] = publication_copy(&v->blocks[i]);
+    return arr;
 }
 
 static const ContainerOps vlist_ops = {
