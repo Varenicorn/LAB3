@@ -3,10 +3,10 @@
 void circle_sort(Container *c, Comparator cmp) {
     size_t n = container_size(c);
     if (n < 2) return;
-    long lo = 0, hi = (long)n - 1;
+    size_t lo = 0, hi = (size_t)n - 1;
     while (lo < hi) {
         int swapped = 0;
-        for (long i = lo; i < hi; i++) {
+        for (size_t i = lo; i < hi; i++) {
             if (cmp(container_get(c, i), container_get(c, i + 1)) > 0) {
                 container_swap(c, i, i + 1);
                 swapped = 1;
