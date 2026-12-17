@@ -1,7 +1,8 @@
 #include "io.h"
 #include <stdlib.h>
 #include <string.h>
-
+#include "vlist_container.h"
+#include "cli.c"
 char* read_csv_field(const char **cursor, char *buf, size_t bufsize) {
     const char *p = *cursor;
     size_t i = 0;
