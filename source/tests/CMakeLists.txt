@@ -1,4 +1,5 @@
 add_executable(test_all
+    test_all.c
     test_list.c
     test_vlist.c
     test_sort.c
