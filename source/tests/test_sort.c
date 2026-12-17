@@ -17,7 +17,7 @@ static int is_sorted(Container *c) {
     return 1;
 }
 
-void test_sort_all(void) {
+void test_sort_all() {
     Container *c = list_container_create();
     list_push_back(c, mk("D"));
     list_push_back(c, mk("A"));
