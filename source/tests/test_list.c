@@ -7,7 +7,7 @@ static Publication mk(const char *t) {
     return publication_create(t, "A", "B", "J", 2000, 1, false, 10, 5);
 }
 
-void test_list_all(void) {
+void test_list_all() {
     Container *c = list_container_create();
     assert(list_size(c) == 0);
     Publication p1 = mk("Z"), p2 = mk("A"), p3 = mk("M");
@@ -36,5 +36,3 @@ void test_list_all(void) {
     assert(list_size(c) == 0);
     list_destroy(c);
 }
-
-int main(void) { test_list_all(); puts("list OK"); return 0; }
