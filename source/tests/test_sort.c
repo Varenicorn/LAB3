@@ -37,4 +37,3 @@ void test_sort_all(void) {
     vlist_destroy(c);
 }
 
-int main(void) { test_sort_all(); puts("sort OK"); return 0; }
