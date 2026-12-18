@@ -51,5 +51,91 @@ bool generate_via_llm(Container *c, size_t n) {
     const char *key = getenv("LLM_API_KEY");
     const char *model = getenv("LLM_MODEL");
     if (!url || !key || !model) return false;
+
+    char prompt[1024];
+    snprintf(prompt, sizeof(prompt),
+        "Сгенерируй %zu научных публикаций в формате CSV, по одной в строке, "
+        "поля: title,author,initials,journal,year,volume,rinc,pages,citations. "
+        "Без заголовка. rinc = 1/0. Значения через запятую, без кавычек.",
+        n);
+
+    char esc[2048]; size_t ei = 0;
+    for (const char *p = prompt; *p && ei + 2 < sizeof(esc); p++) {
+        if (*p == '"' || *p == '\\') esc[ei++] = '\\';
+        esc[ei++] = *p;
+    }
+    esc[ei] = '\0';
+
+    char body[4096];
+    snprintf(body, sizeof(body),
+        "{\"model\":\"%s\",\"messages\":[{\"role\":\"user\",\"content\":\"%s\"}]}",
+        model, esc);
+
+    char tmp_req[] = "/tmp/llm_req_XXXXXX";
+    char tmp_res[] = "/tmp/llm_res_XXXXXX";
+    int fd1 = mkstemp(tmp_req);
+    int fd2 = mkstemp(tmp_res);
+    if (fd1 < 0 || fd2 < 0) { return false; }
+    FILE *fr = fdopen(fd1, "w");
+    fputs(body, fr); fclose(fr);
+
+    char cmd[2048];
+    snprintf(cmd, sizeof(cmd),
+        "curl -s -X POST '%s' -H 'Content-Type: application/json' "
+        "-H 'Authorization: Bearer %s' --data-binary @%s -o %s",
+        url, key, tmp_req, tmp_res);
+    int rc = system(cmd);
+    (void)rc;
+
+    FILE *fresp = fopen(tmp_res, "r");
+    if (!fresp) { return false; }
+    char resp[65536];
+    size_t rlen = fread(resp, 1, sizeof(resp) - 1, fresp);
+    resp[rlen] = '\0';
+    fclose(fresp);
+    remove(tmp_req); remove(tmp_res);
+
+    char *content = strstr(resp, "\"content\":\"");
+    bool ok = false;
+    if (content) {
+        content += 11;
+        char *end = content;
+        while (*end) {
+            if (*end == '\\' && end[1] == 'n') { *end = '\n'; end++; continue; }
+            if (*end == '"') break;
+            end++;
+        }
+        *end = '\0';
+
+        size_t added = 0;
+        char *saveptr = NULL;
+        char *line = strtok_r(content, "\n", &saveptr);
+        while (line && added < n) {
+            while (*line && (*line == ' ' || (*line >= '0' && *line <= '9')
+                   || *line == '.' || *line == '-')) line++;
+            if (!*line) { line = strtok_r(NULL, "\n", &saveptr); continue; }
+
+            Publication p;
+            char f[9][256] = {{0}};
+            const char *cur = line;
+            char buf[256];
+            for (int i = 0; i < 9; i++) {
+                extern char* read_csv_field(const char **, char*, size_t);
+                read_csv_field(&cur, buf, sizeof(buf));
+                strncpy(f[i], buf, 255);
+            }
+            p = publication_create(f[0], f[1], f[2], f[3],
+                                   atoi(f[4]), atoi(f[5]), atoi(f[6]) != 0,
+                                   atoi(f[7]), atoi(f[8]));
+            container_push_back(c, p);
+            added++;
+            line = strtok_r(NULL, "\n", &saveptr);
+        }
+        ok = (added > 0);
+    }
+
+    if (!ok) {
+        generate_bank(c, n);
+    }
+    return ok;
 }
-    
